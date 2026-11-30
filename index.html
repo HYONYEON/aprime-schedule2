@@ -330,7 +330,7 @@ function render(){
   const title = cfg.title || '조성민 대표님 촬영 일정';
   document.title = title;
   // 지난 달은 숨김: 시트의 시작 월이 이번 달보다 앞이면 이번 달부터 표시, 최소 4개월
-  const startYm = [cfg.startMonth || '', todayStr.slice(0,7)].sort().pop();
+  const startYm = [cfg.startMonth || '', todayStr.slice(0,7), '2026-12'].sort().pop();   // 2026-11-30: 11월 달력을 하루 먼저 뺌
   const [sy, sm] = startYm.split('-').map(Number);
   const months = Math.max(cfg.months || 0, 4);
   const endM = new Date(sy, sm-1+months-1, 1);
