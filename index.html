@@ -260,6 +260,8 @@ function togglePick(keys){
 const isCrew = name => DATA.members.some(m => m.name===name && tagsOf(m).includes(CREW));
 // 일정 확정은 이 사람만 (촬영팀 다른 이름으로는 확정 버튼이 안 보임)
 const CONFIRMER = '김효년';
+// 촬영팀은 이 페이지에서 가능·미정을 고르지 않음 — 촬영팀 일정은 공동 스케줄이 기준 (2026-12-02)
+const noPick = name => !!name && isCrew(name);
 const canConfirm = name => name===CONFIRMER && isCrew(name);
 async function toggleConfirm(date, type){
   if(!me || !canConfirm(me)){ toast(`일정 확정은 ${CONFIRMER}만 할 수 있어요`); return; }
@@ -365,13 +367,14 @@ function render(){
   $('types').innerHTML = Object.entries(TYPE_COLORS).map(([k,c])=>`<span class="conf" style="background:${c};font-size:12px;padding:3px 8px">${k}</span>`).join('');
 
   // 여러 날 선택 모드
-  $('modeBox').innerHTML = `<button class="modebtn ${multi?'on':''}" id="multiToggle">${multi?'✓ 여러 날 선택 중 — 끝내기':'여러 날 한 번에 선택하기'}</button>
+  if(noPick(me) && multi){ multi = false; picked.clear(); }
+  $('modeBox').innerHTML = noPick(me) ? '' : `<button class="modebtn ${multi?'on':''}" id="multiToggle">${multi?'✓ 여러 날 선택 중 — 끝내기':'여러 날 한 번에 선택하기'}</button>
     ${multi?'<span class="modehint">날짜를 여러 개 누르거나, <b>요일 이름</b>을 누르면 그 달의 해당 요일 전체가 선택돼요.</span>':''}`;
   $('months').classList.toggle('multi', multi);
 
   // 달력
   const conf = {}; DATA.confirmed.forEach(c => (conf[c.date] = conf[c.date]||[]).push(c));
-  const mineMap = {}; DATA.availability.forEach(a => { if(a.name===me) mineMap[a.date]=a.status; });
+  const mineMap = {}; if(!noPick(me)) DATA.availability.forEach(a => { if(a.name===me) mineMap[a.date]=a.status; });
   const allDates = [];
   let html = '';
   for(let i=0;i<months;i++){
@@ -437,7 +440,7 @@ function renderDetail(){
   box.innerHTML = `
     <h3>${dt.getMonth()+1}월 ${dt.getDate()}일 (${DOW[dt.getDay()]})${HOLIDAYS[selDate]?` <span class="hname" style="font-size:12px">${HOLIDAYS[selDate]}</span>`:''} ${confs}
       <button class="btn" id="closeDetail" style="margin-left:auto;background:#fff;color:var(--muted);border-color:var(--line)">닫기</button></h3>
-    ${me ? `<div class="setbtns">
+    ${noPick(me) ? `<div class="c" style="margin-bottom:10px"><b style="color:var(--navy)">${me}</b> 님은 촬영팀이라 여기서 고르지 않아요 · 촬영팀 일정은 <b>촬영팀 공동 스케줄</b>이 기준이에요.</div>` : me ? `<div class="setbtns">
         <span class="c" style="align-self:center;margin-right:4px"><b style="color:var(--navy)">${me}</b> 님은</span>
         ${['가능','미정'].map(st=>`<button class="${ST_CLS[st]} ${mine===st?'on':''}" data-set="${st}">${st}</button>`).join('')}
         ${mine?`<button class="clr" data-set="">선택 취소</button>`:''}
@@ -456,16 +459,16 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-name],[data-group],[data-date],[data-set],[data-jump],[data-bulk],[data-confirm],[data-clearpick],[data-mpick],[data-dow],#multiToggle,#closeDetail,#reload');
   if(!t) return;
   if(t.id==='reload'){ load(); loadCrew(); loadOther(); return; }
-  if(t.id==='multiToggle'){ multi=!multi; picked.clear(); selDate=null; render(); if(multi && !me) toast('먼저 내 이름을 골라주세요'); return; }
+  if(t.id==='multiToggle'){ if(noPick(me)) return; multi=!multi; picked.clear(); selDate=null; render(); if(multi && !me) toast('먼저 내 이름을 골라주세요'); return; }
   if(t.dataset.confirm){ toggleConfirm(selDate, t.dataset.confirm); return; }
-  if(t.dataset.bulk!==undefined){ saveMany([...picked], t.dataset.bulk); return; }
+  if(t.dataset.bulk!==undefined){ if(noPick(me)) return; saveMany([...picked], t.dataset.bulk); return; }
   if(t.dataset.clearpick){ picked.clear(); render(); return; }
   if(t.dataset.mpick){ togglePick(futureDaysOfMonth(t.dataset.ym, t.dataset.mpick==='weekday' ? (w=>w>0&&w<6) : (()=>true))); return; }
   if(t.dataset.dow!==undefined){ if(!multi) return; const wi=+t.dataset.dow; togglePick(futureDaysOfMonth(t.dataset.ym, w=>w===wi)); return; }
   if(t.id==='closeDetail'){ selDate=null; render(); return; }
   if(t.dataset.name!==undefined){ me = (me===t.dataset.name)?null:t.dataset.name; try{ me?localStorage.setItem('aprime_ceo_me',me):localStorage.removeItem('aprime_ceo_me'); }catch(_){} render(); return; }
   if(t.dataset.group!==undefined){ groupFilter=t.dataset.group; render(); return; }
-  if(t.dataset.set!==undefined){ save(selDate, t.dataset.set); return; }
+  if(t.dataset.set!==undefined){ if(noPick(me)) return; save(selDate, t.dataset.set); return; }
   if(t.dataset.jump){ e.preventDefault(); selDate=t.dataset.jump; render(); document.querySelector(`[data-date="${selDate}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(t.dataset.date){
     const k=t.dataset.date;
