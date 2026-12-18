@@ -285,10 +285,10 @@ const CAST = '출연';
 // 촬영팀은 촬영팀 공동 스케줄에서 한 팀으로 따로 표시하므로 출연(조성민 대표님)만 집계
 function membersIn(group){ return DATA.members.filter(m => !tagsOf(m).includes(CREW) && (group==='전체' || tagsOf(m).includes(group))); }
 
-// 촬영팀 공동 스케줄 (읽기만) — 공동 스케줄의 '조성민 대표님' 탭과 같은 인원(신소윤 제외)
+// 촬영팀 공동 스케줄 (읽기만) — 공동 스케줄의 '조성민 대표님' 탭과 같은 인원(신소윤 제외, 최진영은 2026-12-19 촬영 스케줄에서 아예 뺌)
 // 날짜별 'all'(전원 가능) / 'three'(구주인 대표님만 빠짐)
 const CREW_API = 'https://script.google.com/macros/s/AKfycby9RtOG8-DjcHCflsS_PCmrPypcbPBEO4qD5LVtk0ZOWzwWCehpOtASAEFZ8B1kmGjy/exec';
-const CREW_EXCLUDE = ['신소윤'];
+const CREW_EXCLUDE = ['신소윤', '최진영'];
 const CREW_OPTIONAL = '구주인';
 const CREW_VIEW = new URLSearchParams(location.search).has('crew');
 let CREW_LABEL = {all:'촬영팀(전부)', three:'촬영팀'};
